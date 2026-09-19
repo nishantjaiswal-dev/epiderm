@@ -32,8 +32,9 @@ backend/models/*.safetensors
 
 # ── Runtime directories ───────────────────────────────────────────────────────
 backend/uploads/
-backend/gradcam/
-backend/reports/
+backend/gradcam/*.png
+backend/gradcam/*.jpg
+backend/reports/*.pdf
 backend/logs/
 backend/*.db
 backend/data/
