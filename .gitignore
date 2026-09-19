@@ -1,0 +1,72 @@
+# Epiderma — .gitignore
+
+# ── Environment ───────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+backend/venv/       # nested virtualenv inside backend/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+*.pyc
+
+# ── AI Model (never commit model weights) ────────────────────────────────────
+backend/models/*.pth
+backend/models/*.pt
+backend/models/*.pkl
+backend/models/*.onnx
+backend/models/*.safetensors
+
+# ── Runtime directories ───────────────────────────────────────────────────────
+backend/uploads/
+backend/gradcam/
+backend/reports/
+backend/logs/
+backend/*.db
+backend/data/
+
+# ── TypeScript build output ───────────────────────────────────────────────────
+frontend/dist/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# ── Node / Frontend / Mobile ───────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/.vite/
+mobile/.expo/
+mobile/.claude/
+.expo/
+*.log
+npm-debug.log*
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+.dockerignore
+docker-compose.override.yml
+.env.docker
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# ── Security ──────────────────────────────────────────────────────────────────
+*.pem
+*.key
+*.crt
+secrets/
