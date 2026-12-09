@@ -27,6 +27,7 @@
 - [Overview](#overview)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
+- [ML Model & Statistics](#ml-model--statistics)
 - [Project Structure](#project-structure)
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
@@ -68,14 +69,14 @@ Users upload skin lesion images to receive:
 | Feature | Status |
 |---------|--------|
 | Image upload (JPEG/PNG/WEBP) with drag-and-drop | ✅ |
-| AI inference pipeline (ResNet-50 compatible) | ✅ |
-| Grad-CAM explainability heatmaps | ✅ |
+| AI inference pipeline (`tf_efficientnetv2_b3` via `timm`) | ✅ |
+| Grad-CAM explainability heatmaps & 3-panel figures | ✅ |
 | Confidence score + probability distribution chart | ✅ |
 | Risk level classification (Low / Medium / High) | ✅ |
 | Educational disease information | ✅ |
-| Patient scan history with search & filter | ✅ |
+| Patient scan history with search & filter (Supabase) | ✅ |
 | PDF report generation with QR code | ✅ |
-| JWT authentication + refresh tokens | ✅ |
+| Supabase JWT authentication + refresh tokens | ✅ |
 | Dark mode / Light mode toggle | ✅ |
 | Multilingual UI (7 languages) | ✅ |
 | Responsive mobile-first design | ✅ |
@@ -91,30 +92,66 @@ Users upload skin lesion images to receive:
 ## Tech Stack
 
 ### Frontend
-- **React 18** + **TypeScript** + **Vite**
-- **TailwindCSS** — utility-first styling
-- **Framer Motion** — smooth animations
-- **React Router v6** — client-side routing
+- **React 18** + **TypeScript 5.6** + **Vite 6**
+- **TailwindCSS 3.4** — utility-first styling & dark/light theme
+- **Framer Motion** — UI transitions and animations
+- **React Router v6** — client-side routing with code-split lazy pages
 - **React Hook Form** — form validation
-- **Zustand** — global state management
-- **Recharts** — probability distribution charts
-- **react-dropzone** — drag-and-drop upload
-- **i18next** — multilingual support
-- **Axios** — HTTP client with JWT interceptors
-- **@tanstack/react-query** — server state caching
+- **Zustand** — persisted auth state management
+- **@tanstack/react-query v5** — server state caching and mutations
+- **Recharts** — class probability distribution charts
+- **react-dropzone** — drag-and-drop image upload
+- **i18next** — multilingual support (7 languages)
+- **Axios** — HTTP client with automatic Supabase JWT injection & refresh
+- **@supabase/supabase-js** — authentication and user session management
+- **Lucide React** — icon system
 
-### Backend
-- **FastAPI** — async Python web framework
-- **SQLAlchemy 2** (async) — ORM
-- **SQLite** (dev) / **PostgreSQL** (prod)
-- **PyTorch 2.5** — model inference only
-- **Torchvision** — image transforms
-- **OpenCV** — Grad-CAM overlay generation
-- **Pillow** — image processing
-- **ReportLab** + **qrcode** — PDF generation
-- **Passlib (bcrypt)** — password hashing
-- **python-jose** — JWT tokens
-- **Pydantic v2** — request/response validation
+### Backend & ML
+- **FastAPI 0.115** + **Uvicorn** — async Python REST API
+- **Supabase (PostgreSQL + Auth)** — user authentication, `profiles`, and `scan_records` persistence
+- **PyTorch** + **Torchvision** + **timm** — `tf_efficientnetv2_b3` inference
+- **OpenCV (headless)** + **Pillow** — image preprocessing and Grad-CAM overlay generation
+- **ReportLab** + **qrcode** — PDF clinical summary generation with QR codes
+- **python-jose** — JWT verification
+- **Pydantic v2** + **pydantic-settings** — schema validation and configuration
+
+### Infrastructure & Deployment
+- **Vercel** — frontend static hosting with SPA rewrites (`frontend/vercel.json`)
+- **Render / Docker** — containerized or native Python backend hosting (`docker/Dockerfile.backend`, `docker-compose.yml`, `docker/nginx.conf`)
+- **GitHub Actions** — CI/CD pipeline (`.github/workflows/ci.yml`)
+
+---
+
+## ML Model & Statistics
+
+Epiderma runs inference with a fine-tuned **EfficientNetV2-B3** (`tf_efficientnetv2_b3`) multi-class skin lesion classifier trained on 8 dermoscopic categories.
+
+### Model Specifications
+
+| Metric / Property | Value |
+|-------------------|-------|
+| **Architecture** | `tf_efficientnetv2_b3` (`timm`) |
+| **Total Parameters** | `12,833,702` (~12.83M) |
+| **Checkpoint File** | `backend/models/model.pth` (`49.58 MB`) |
+| **Input Resolution** | `384 × 384` RGB |
+| **Normalization** | ImageNet (`mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`) |
+| **Output Classes** | 8 classes (softmax probabilities) |
+| **Grad-CAM Target Layer** | `blocks.5` |
+| **Confidence Threshold** | `0.5` |
+| **Inference Device** | Auto-selects CUDA GPU if available, otherwise CPU |
+
+### Class Index Mapping
+
+| Index | Code | Condition | Risk Level |
+|-------|------|-----------|------------|
+| `0` | `AK` | Actinic Keratosis | 🔴 High |
+| `1` | `BCC` | Basal Cell Carcinoma | 🔴 High |
+| `2` | `BKL` | Benign Keratosis | 🟡 Medium |
+| `3` | `DF` | Dermatofibroma | 🟡 Medium |
+| `4` | `MEL` | Melanoma | 🔴 High |
+| `5` | `NV` | Nevus | 🟢 Low |
+| `6` | `SCC` | Squamous Cell Carcinoma | 🔴 High |
+| `7` | `VASC` | Vascular Lesion | 🟢 Low |
 
 ---
 
@@ -224,9 +261,9 @@ backend/models/model.pth
 ```
 
 **Requirements for the model:**
-- Architecture: ResNet-50 (default) — override `_build_architecture()` in `core/model_loader.py` for other backbones
+- Architecture: `tf_efficientnetv2_b3` via `timm` (`core/model_loader.py`)
 - Output classes: must match the `DISEASE_CLASSES` list in `.env` or `config/settings.py` (default: 8 classes)
-- Input: 224×224 RGB images, normalized with ImageNet stats
+- Input: 384×384 RGB images, normalized with ImageNet stats
 - File format: `state_dict` or `{'state_dict': ...}` or `{'model_state_dict': ...}`
 
 > If no model is found, the app starts in **degraded mode** — all pages work except predictions, which return a clear error message.
@@ -381,12 +418,13 @@ Configurable in `.env` via `DISEASE_CLASSES`. Default:
 
 Epiderma uses **Gradient-weighted Class Activation Mapping (Grad-CAM)** to explain AI predictions.
 
-Three views are available on the results page:
-- **Original** — the uploaded image (resized to 224×224)
-- **AI Overlay** — original image blended with the heat map (alpha=0.5)
+Four views are generated for the results page:
+- **3-Panel Figure** — annotated side-by-side comparison (Original + Heatmap + Overlay)
+- **Original** — the uploaded image (resized to `384×384` for model input)
+- **AI Overlay** — original image blended with the activation map
 - **Heatmap** — pure jet-colormap activation map
 
-The default target layer is `layer4` (final ResNet block). To use a different layer, set `GRADCAM_LAYER` in `.env`. For custom architectures, override `_find_layer()` in `gradcam/gradcam_service.py`.
+The default target layer is `blocks.5` (final convolutional stage of `tf_efficientnetv2_b3`). To use a different layer, set `GRADCAM_LAYER` in `.env`. For custom architectures, override `_find_layer()` in `gradcam/gradcam_service.py`.
 
 ---
 
@@ -416,12 +454,14 @@ Key variables:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SECRET_KEY` | — | **Required.** JWT signing key (32+ chars) |
-| `DATABASE_URL` | `sqlite+aiosqlite:///./epiderma.db` | Database connection |
+| `SUPABASE_URL` | — | **Required.** Supabase project URL |
+| `SUPABASE_ANON_KEY` | — | **Required.** Supabase anonymous public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | — | **Required.** Supabase service role key (backend only) |
+| `SUPABASE_JWT_SECRET` | — | **Required.** Supabase JWT signing secret |
 | `MODEL_PATH` | `models/model.pth` | Path to PyTorch checkpoint |
 | `DISEASE_CLASSES` | 8 classes | JSON array, order = model output order |
-| `GRADCAM_LAYER` | `layer4` | Target layer for Grad-CAM |
-| `MODEL_INPUT_SIZE` | `224` | Resize dimension for model input |
+| `GRADCAM_LAYER` | `blocks.5` | Target layer for Grad-CAM |
+| `MODEL_INPUT_SIZE` | `384` | Resize dimension for model input |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed frontend origins |
 | `MAX_UPLOAD_SIZE_MB` | `10` | Upload size limit |
 
