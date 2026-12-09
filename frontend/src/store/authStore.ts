@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { supabase } from '@/services/supabase'
+import { isMockMode, setMockMode, MOCK_USER } from '@/services/mockData'
 import type { User } from '@/types'
 
 interface AuthState {
@@ -26,7 +27,8 @@ export const useAuthStore = create<AuthState>()(
       login: (user) => set({ user, isAuthenticated: true }),
 
       logout: async () => {
-        await supabase.auth.signOut()
+        setMockMode(false)
+        await supabase.auth.signOut().catch(() => {})
         set({ user: null, isAuthenticated: false })
       },
 
@@ -48,6 +50,11 @@ export const useAuthStore = create<AuthState>()(
 // This runs once at module load — no component needed.
 supabase.auth.onAuthStateChange((event, session) => {
   const store = useAuthStore.getState()
+
+  if (isMockMode()) {
+    if (!store.user) store.setUser(MOCK_USER)
+    return
+  }
 
   if (event === 'SIGNED_OUT' || !session) {
     // Clear local auth state on explicit sign-out or session loss

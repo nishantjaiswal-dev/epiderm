@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
     "build": "tsc && vite build",
+    "build:mock": "tsc && vite build --mode mock",
     "preview": "vite preview",
     "type-check": "tsc --noEmit"
   },

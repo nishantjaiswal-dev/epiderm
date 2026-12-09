@@ -5,6 +5,7 @@ import { useDropzone } from 'react-dropzone'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, Camera, X, ScanLine, AlertTriangle, CheckCircle, ImageIcon } from 'lucide-react'
 import { predictionsApi } from '@/services/api'
+import { isMockMode, MOCK_PRESETS, type MockSamplePreset } from '@/services/mockData'
 
 const MAX_MB = 10
 const ACCEPTED = { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/webp': ['.webp'] }
@@ -78,6 +79,17 @@ export default function ScanPage() {
       }
       setState('error')
     }
+  }
+
+  const handleRunPreset = (preset: MockSamplePreset) => {
+    setState('uploading')
+    setPreview(preset.original_url)
+    setProgress(25)
+    setTimeout(() => setProgress(75), 200)
+    setTimeout(() => {
+      setProgress(100)
+      navigate(`/scan/results/${preset.id}`)
+    }, 550)
   }
 
   return (
@@ -246,6 +258,54 @@ export default function ScanPage() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Mock Test Samples (Supabase History) */}
+      {isMockMode() && (
+        <div className="card p-5 space-y-3 border border-primary-200 dark:border-primary-800 bg-primary-50/30 dark:bg-primary-900/10">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Proceed with a Demo Image?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Choose a test image from Supabase history to proceed without uploading your own file.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleRunPreset(MOCK_PRESETS[0])}
+              className="btn-primary text-xs px-3 py-2 whitespace-nowrap self-start sm:self-auto"
+            >
+              Proceed with Demo Image
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {MOCK_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleRunPreset(preset)}
+                className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-400 dark:hover:border-primary-500 hover:bg-primary-50/40 dark:hover:bg-primary-900/20 text-left transition-colors"
+              >
+                <img
+                  src={preset.original_url}
+                  alt={preset.label}
+                  className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                    {preset.label}
+                  </p>
+                  <p className="text-xs text-slate-400 truncate">{preset.filename}</p>
+                </div>
+                <span className="text-xs font-medium text-primary-600 dark:text-primary-400">
+                  Use →
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Tips */}
       <div className="card p-5">

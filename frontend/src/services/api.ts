@@ -1,6 +1,15 @@
-// Epiderm — API Service (Supabase edition)
+// Epiderm — API Service (Supabase + Offline Mock edition)
 import axios, { type AxiosInstance } from 'axios'
 import { supabase } from './supabase'
+import {
+  isMockMode,
+  mockPredictionsApi,
+  mockHistoryApi,
+  mockReportsApi,
+  mockProfileApi,
+  mockSettingsApi,
+  mockHealthApi,
+} from './mockData'
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
@@ -37,6 +46,7 @@ api.interceptors.response.use(
 // ── Predictions ───────────────────────────────────────────────────────────────
 export const predictionsApi = {
   analyze: (file: File) => {
+    if (isMockMode()) return mockPredictionsApi.analyze(file)
     const formData = new FormData()
     formData.append('file', file)
     return api.post('/predictions/analyze', formData, {
@@ -44,44 +54,51 @@ export const predictionsApi = {
       timeout: 120000,
     })
   },
-  getScan: (scanId: string) => api.get(`/predictions/${scanId}`),
+  getScan: (scanId: string) =>
+    isMockMode() ? mockPredictionsApi.getScan(scanId) : api.get(`/predictions/${scanId}`),
 }
 
 // ── History ───────────────────────────────────────────────────────────────────
 export const historyApi = {
   list: (params?: { page?: number; page_size?: number; search?: string; risk_level?: string }) =>
-    api.get('/history', { params }),
-  getStats: () => api.get('/history/stats'),
-  getItem: (scanId: string) => api.get(`/history/${scanId}`),
+    isMockMode() ? mockHistoryApi.list(params) : api.get('/history', { params }),
+  getStats: () => (isMockMode() ? mockHistoryApi.getStats() : api.get('/history/stats')),
+  getItem: (scanId: string) =>
+    isMockMode() ? mockHistoryApi.getItem(scanId) : api.get(`/history/${scanId}`),
   updateNotes: (scanId: string, notes: string) =>
-    api.patch(`/history/${scanId}/notes`, { notes }),
-  deleteItem: (scanId: string) => api.delete(`/history/${scanId}`),
-  deleteAll: () => api.delete('/history'),
+    isMockMode() ? mockHistoryApi.updateNotes(scanId, notes) : api.patch(`/history/${scanId}/notes`, { notes }),
+  deleteItem: (scanId: string) =>
+    isMockMode() ? mockHistoryApi.deleteItem(scanId) : api.delete(`/history/${scanId}`),
+  deleteAll: () => (isMockMode() ? mockHistoryApi.deleteAll() : api.delete('/history')),
 }
 
 // ── Reports ───────────────────────────────────────────────────────────────────
 export const reportsApi = {
-  generate: (scanId: string) => api.post(`/reports/${scanId}/generate`),
-  get: (scanId: string) => api.get(`/reports/${scanId}`),
+  generate: (scanId: string) =>
+    isMockMode() ? mockReportsApi.generate(scanId) : api.post(`/reports/${scanId}/generate`),
+  get: (scanId: string) =>
+    isMockMode() ? mockReportsApi.get(scanId) : api.get(`/reports/${scanId}`),
 }
 
 // ── Profile ───────────────────────────────────────────────────────────────────
 export const profileApi = {
-  get: () => api.get('/profile'),
-  update: (data: Record<string, unknown>) => api.patch('/profile', data),
-  delete: () => api.delete('/profile'),
+  get: () => (isMockMode() ? mockProfileApi.get() : api.get('/profile')),
+  update: (data: Record<string, unknown>) =>
+    isMockMode() ? mockProfileApi.update(data) : api.patch('/profile', data),
+  delete: () => (isMockMode() ? mockProfileApi.delete() : api.delete('/profile')),
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 export const settingsApi = {
-  get: () => api.get('/settings'),
-  update: (data: Record<string, unknown>) => api.patch('/settings', data),
+  get: () => (isMockMode() ? mockSettingsApi.get() : api.get('/settings')),
+  update: (data: Record<string, unknown>) =>
+    isMockMode() ? mockSettingsApi.update(data) : api.patch('/settings', data),
 }
 
 // ── Health ────────────────────────────────────────────────────────────────────
 export const healthApi = {
-  check: () => api.get('/health'),
-  modelInfo: () => api.get('/model-info'),
+  check: () => (isMockMode() ? mockHealthApi.check() : api.get('/health')),
+  modelInfo: () => (isMockMode() ? mockHealthApi.modelInfo() : api.get('/model-info')),
 }
 
 export default api

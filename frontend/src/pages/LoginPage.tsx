@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { Eye, EyeOff, LogIn, Shield, AlertCircle } from 'lucide-react'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { setMockMode, MOCK_USER } from '@/services/mockData'
 import type { User } from '@/types'
 
 interface LoginForm {
@@ -79,6 +80,12 @@ export default function LoginPage() {
     }
   }
 
+  const handleDemoLogin = () => {
+    setMockMode(true)
+    login(MOCK_USER)
+    navigate('/dashboard')
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-24">
       <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-900 dark:to-purple-900/20" />
@@ -145,6 +152,19 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
+            <p className="text-xs text-center text-slate-600 dark:text-slate-300 bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-800 rounded-lg px-3 py-2">
+              This is a test environment with demo data available for testing
+            </p>
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              className="btn-secondary w-full py-2.5 text-sm"
+            >
+              Try Offline Demo Mode (No Backend)
+            </button>
+          </div>
 
           <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-6">
             Don't have an account?{' '}
